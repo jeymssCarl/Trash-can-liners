@@ -1,0 +1,27 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament';
+@source '../../../views/filament';
+
+.fi-logo {
+    height: auto;
+    line-height: 1.25;
+    font-size: 1.05rem;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+.fi-sidebar-item-btn, .fi-btn, .fi-input-wrp {
+    min-height: 2.75rem;
+}
+
+.fi-main {
+    max-width: 68rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+    }
+}

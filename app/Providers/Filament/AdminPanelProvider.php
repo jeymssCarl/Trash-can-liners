@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Filament\Pages\Categories;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\Inquiries;
+use App\Filament\Pages\Products;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+class AdminPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('admin')
+            ->path('admin')
+            ->login()
+            ->authGuard('web')
+            ->darkMode(false)
+            ->topbar(false)
+            ->globalSearch(false)
+            ->userMenu(false)
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): View => view('filament.logout'))
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View => view('filament.login-footer'))
+            ->colors([
+                'primary' => [
+                    50 => '#eef6f1',
+                    100 => '#dceee3',
+                    200 => '#b6d9c5',
+                    300 => '#8cc3a4',
+                    400 => '#55a37e',
+                    500 => '#31785a',
+                    600 => '#215c46',
+                    700 => '#194b39',
+                    800 => '#163d31',
+                    900 => '#15342b',
+                    950 => '#0c231c',
+                ],
+            ])
+            ->pages([
+                Dashboard::class,
+                Products::class,
+                Categories::class,
+                Inquiries::class,
+            ])
+            ->middleware([
+                DisableBladeIconComponents::class,
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                AuthenticateSession::class,
+                SubstituteBindings::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+            ]);
+    }
+}

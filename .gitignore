@@ -16,8 +16,11 @@
 
 # Vite output and Laravel's public storage link
 /public/build/
+/public/css/filament
 /public/fonts-manifest.dev.json
+/public/fonts/filament
 /public/hot
+/public/js/filament
 /public/storage
 
 # Generated files and uploaded content (keep Laravel's directory markers)
