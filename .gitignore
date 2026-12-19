@@ -1,0 +1,61 @@
+# Local environment, credentials and client brief
+.env
+.env.*
+!.env.example
+/auth.json
+/.npmrc
+/storage/*.key
+*.pem
+*.p12
+*.pfx
+/MASTER_PROMPT.md
+
+# Composer and npm dependencies (keep both lockfiles)
+/vendor/
+/node_modules/
+
+# Vite output and Laravel's public storage link
+/public/build/
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+
+# Generated files and uploaded content (keep Laravel's directory markers)
+/bootstrap/cache/*.php
+/storage/app/private/**
+/storage/app/public/**
+/storage/framework/cache/**
+/storage/framework/sessions/**
+/storage/framework/testing/**
+/storage/framework/views/**
+/storage/logs/**
+!/storage/**/
+!/storage/**/.gitignore
+/storage/pail/
+*.log
+
+# Local database files and exports
+*.sqlite
+*.sqlite-*
+*.sql
+*.sql.gz
+!/database/schema/*.sql
+/backups/
+
+# Test output and local tooling
+/.phpunit.cache/
+.phpunit.result.cache
+/.php-cs-fixer.cache
+/coverage/
+.phpactor.json
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+/.vscode/
+/.idea/
+/.nova/
+/.zed/
+/.cursor/
+/.codex/
+.DS_Store
+Thumbs.db
