@@ -2,10 +2,13 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Pages\Categories;
 use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\Inquiries;
-use App\Filament\Pages\Products;
+use App\Filament\Pages\Profile;
+use App\Filament\Pages\Settings;
+use App\Filament\Resources\Administrators\AdministratorResource;
+use App\Filament\Resources\Categories\CategoryResource;
+use App\Filament\Resources\Inquiries\InquiryResource;
+use App\Filament\Resources\Products\ProductResource;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -55,9 +58,14 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->pages([
                 Dashboard::class,
-                Products::class,
-                Categories::class,
-                Inquiries::class,
+                Settings::class,
+                Profile::class,
+            ])
+            ->resources([
+                ProductResource::class,
+                CategoryResource::class,
+                InquiryResource::class,
+                AdministratorResource::class,
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

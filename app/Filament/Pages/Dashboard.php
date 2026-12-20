@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\DashboardStats;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
@@ -18,6 +19,16 @@ class Dashboard extends BaseDashboard
                 ->url(route('home'))
                 ->color('gray')
                 ->icon(Heroicon::OutlinedGlobeAlt),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return [
+            'stats' => app(DashboardStats::class)->summary(),
         ];
     }
 }

@@ -5,33 +5,19 @@ namespace Tests\Feature;
 use App\Models\User;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
-use Tests\TestCase;
+use Tests\DatabaseTestCase;
 
-class AdminPanelTest extends TestCase
+class AdminPanelTest extends DatabaseTestCase
 {
-    use RefreshDatabase;
-
     private const SECTIONS = [
         '/admin' => 'Dashboard',
         '/admin/products' => 'Products',
         '/admin/categories' => 'Categories',
         '/admin/inquiries' => 'Inquiries',
     ];
-
-    protected function beforeRefreshingDatabase(): void
-    {
-        $this->assertSame('sqlite', config('database.default'));
-        $this->assertSame(':memory:', config('database.connections.sqlite.database'));
-        $this->assertEmpty(config('database.connections.sqlite.url'));
-
-        if (! extension_loaded('pdo_sqlite')) {
-            $this->markTestSkipped('Run php -d extension=pdo_sqlite vendor/bin/phpunit for isolated database tests.');
-        }
-    }
 
     public function test_visitors_must_sign_in_and_cannot_register(): void
     {

@@ -19,8 +19,8 @@ $composer = 'C:\ProgramData\ComposerSetup\bin\composer.phar'
 & $php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Open [the local application](http://127.0.0.1:8000). The default Blade welcome
-page is the expected result at this stage. The homepage uses the database
+Open [the local application](http://127.0.0.1:8000) or the
+[admin panel](http://127.0.0.1:8000/admin). The homepage uses the database
 session driver, so loading it can create a session row.
 
 ## Local settings
@@ -76,6 +76,62 @@ tests are skipped. MariaDB remains the application database.
 Only run `& $php artisan migrate` after verifying the intended database and
 reviewing pending migrations. It changes the schema. Do not use a reset or a
 fresh migration to inspect an existing database.
+
+## Product image storage
+
+Laravel stores approved catalog photos in `storage/app/public/products` and
+optional website logos in `storage/app/public/site`.
+Keep this disk writable, outside Git and separate from private uploads.
+The local checkout already has a Windows directory junction at
+`public/storage`. For a new checkout, inspect the destination in the
+project-root PowerShell terminal. Create the link only when absent.
+This command creates a public link to the entire public disk. Never put
+credentials, private documents or customer uploads there.
+
+```powershell
+Get-Item -LiteralPath public\storage -Force -ErrorAction SilentlyContinue
+if (-not (Test-Path -LiteralPath public\storage)) {
+    & $php artisan storage:link
+}
+```
+
+The configured application URL must match the browser origin for previews.
+This installation uses `http://127.0.0.1:8000`. Standalone PHP has GD
+with WebP, Fileinfo, a 2 MiB upload limit and an 8 MiB POST limit. The
+form uploads one file at a time. Ensure PHP can write temporary uploads
+and Laravel storage. Verify equivalent settings, non-executable image
+storage and public link support before any future hosting setup.
+
+Back up the product directory alongside the database. Restore matching
+versions together. If a process stops mid-save or the log reports
+`Product photo cleanup needs attention`, compare the files with
+`product_images.image_path` after active uploads finish. Check backups
+before removing any confirmed leftover file. Restore missing referenced
+files or replace them in the editor. Do not delete the storage link target.
+
+## Email configuration status
+
+Local development uses `MAIL_MAILER=log` with placeholder loopback settings
+(`127.0.0.1:2525`, `MAIL_FROM_ADDRESS=hello@example.com`) and no SMTP
+credentials. Outgoing customer emails are not sent automatically. Marking an
+inquiry as **Responded** in the admin panel updates internal workflow status
+and timestamps only.
+
+Before enabling live email notifications or outbound replies in a future
+phase or production deployment:
+
+1. Obtain confirmed SMTP or mailbox credentials from the approved mail
+   provider (for example, the client's Hostinger mailbox) and confirm the
+   official sender (`MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`) and recipient
+   addresses with the client.
+2. Store credentials strictly in the private external `.env` (locally) or
+   production `.env` (`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`,
+   `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`) — never in Git or docs.
+3. Verify DNS records (SPF, DKIM and DMARC) for the sender domain and test
+   delivery using an authorized test address before launch. Never send test
+   emails to real customers during development.
+4. Keep inquiry persistence independent of email delivery so that temporary
+   SMTP errors are logged safely without losing submitted inquiries.
 
 ## Phase 4 verification, 19 December 2026
 
