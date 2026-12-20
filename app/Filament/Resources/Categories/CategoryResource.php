@@ -32,9 +32,19 @@ class CategoryResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Workspace';
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
+            ...self::detailFields(),
+            ...self::availabilityFields(),
+        ]);
+    }
+
+    public static function detailFields(): array
+    {
+        return [
             TextInput::make('name')
                 ->label('Category name')
                 ->required()->trim()->string()->maxLength(150)->unique(ignoreRecord: true)
@@ -45,6 +55,12 @@ class CategoryResource extends Resource
             Textarea::make('description')
                 ->rows(4)->trim()->rules(['nullable', 'string'])->maxLength(15000)
                 ->columnSpanFull(),
+        ];
+    }
+
+    public static function availabilityFields(): array
+    {
+        return [
             TextInput::make('sort_order')
                 ->label('Display order')
                 ->required()->integer()->minValue(0)->maxValue(4294967295)->default(0)
@@ -52,7 +68,7 @@ class CategoryResource extends Resource
             Toggle::make('is_active')
                 ->label('Active')->default(true)->rules(['required', 'boolean'])
                 ->helperText('Turn off to exclude this category from new product listings.'),
-        ]);
+        ];
     }
 
     public static function table(Table $table): Table
@@ -67,8 +83,8 @@ class CategoryResource extends Resource
                     ->label('Status')->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Active' : 'Inactive')
                     ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
-                TextColumn::make('sort_order')->label('Display order')->sortable(),
-                TextColumn::make('products_count')->label('Products')->counts('products'),
+                TextColumn::make('sort_order')->label('Display order')->alignEnd()->sortable(),
+                TextColumn::make('products_count')->label('Products')->alignEnd()->counts('products'),
                 TextColumn::make('created_at')->label('Created')->date('M j, Y'),
             ])
             ->defaultSort('sort_order')
@@ -87,14 +103,14 @@ class CategoryResource extends Resource
                 : 'Select Create category to start organizing your catalog.');
     }
 
-    public static function saveCategory(Category $category, array $data): Category
+    public static function saveCategory(Category $category, array $data, string $namePath = 'data.name'): Category
     {
         try {
             $category->fill($data)->saveOrFail();
         } catch (UniqueConstraintViolationException) {
             // Another administrator may have saved the name or slug after validation.
             throw ValidationException::withMessages([
-                'data.name' => 'This name or slug was just taken. Check the name and try again.',
+                $namePath => 'This name or slug was just taken. Check the name and try again.',
             ]);
         }
 

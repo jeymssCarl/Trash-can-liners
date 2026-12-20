@@ -32,12 +32,14 @@ class CategoryManagementTest extends DatabaseTestCase
         Livewire::test(ListCategories::class)->assertSeeText('No categories yet');
 
         foreach (['Test Group', 'Test-Group', 'Test Group!'] as $name) {
-            Livewire::test(CreateCategory::class)
-                ->fillForm(['name' => $name])
-                ->set('data.slug', 'untrusted')
-                ->set('data.id', 999)
+            $page = Livewire::test(CreateCategory::class);
+            $key = array_key_first($page->get('data.categories'));
+            $page->set("data.categories.$key.name", $name)
+                ->set("data.categories.$key.slug", 'untrusted')
+                ->set("data.categories.$key.id", 999)
                 ->call('create')
                 ->assertHasNoFormErrors()
+                ->assertNotified('Category created successfully.')
                 ->assertRedirect();
         }
 
@@ -62,13 +64,15 @@ class CategoryManagementTest extends DatabaseTestCase
     public function test_invalid_names_descriptions_and_display_orders_are_rejected(): void
     {
         $existing = Category::factory()->create();
-        Livewire::test(CreateCategory::class)
-            ->fillForm(['name' => '  ', 'description' => str_repeat('a', 15001), 'sort_order' => -1])
-            ->call('create')->assertHasFormErrors(['name', 'description', 'sort_order'])
-            ->fillForm(['name' => str_repeat('a', 151), 'sort_order' => '1.5'])
-            ->call('create')->assertHasFormErrors(['name', 'sort_order'])
-            ->fillForm(['name' => ' '.$existing->name.' ', 'sort_order' => 4294967296])
-            ->call('create')->assertHasFormErrors(['name' => 'unique', 'sort_order']);
+        $page = Livewire::test(CreateCategory::class);
+        $path = 'categories.'.array_key_first($page->get('data.categories'));
+        $page->set("data.$path.name", '  ')
+            ->set("data.$path.description", str_repeat('a', 15001))->set("data.$path.sort_order", -1)
+            ->call('create')->assertHasFormErrors(["$path.name", "$path.description", "$path.sort_order"])
+            ->set("data.$path.description", null)->set("data.$path.name", str_repeat('a', 151))->set("data.$path.sort_order", '1.5')
+            ->call('create')->assertHasFormErrors(["$path.name", "$path.sort_order"])
+            ->set("data.$path.name", ' '.$existing->name.' ')->set("data.$path.sort_order", 4294967296)
+            ->call('create')->assertHasFormErrors(["$path.name" => 'unique', "$path.sort_order"]);
 
         $this->assertDatabaseCount('categories', 1);
     }

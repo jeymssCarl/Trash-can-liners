@@ -35,6 +35,8 @@ class Profile extends Page
 
     protected static ?int $navigationSort = 6;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Administration';
+
     /**
      * @var array<string, mixed>|null
      */
@@ -169,8 +171,8 @@ class Profile extends Page
 
     public function content(Schema $schema): Schema
     {
-        return $schema->components([
-            EmbeddedSchema::make('accountSummary'),
+        return $schema->columns(['xl' => 2])->components([
+            EmbeddedSchema::make('accountSummary')->columnSpanFull(),
             Form::make([EmbeddedSchema::make('profileForm')])
                 ->id('profile-form')
                 ->livewireSubmitHandler('saveProfile')

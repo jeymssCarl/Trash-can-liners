@@ -12,6 +12,6 @@ class ListCategories extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Create category')];
+        return [CreateAction::make()->label('Create category')->icon('heroicon-o-plus')];
     }
 }

@@ -31,30 +31,49 @@ inquiry activity directly from MariaDB:
 ## Manage products
 
 Open [Products](http://127.0.0.1:8000/admin/products) from the sidebar or
-dashboard. Search by product name or SKU. Use the filter beside Search
-to narrow the list by category and status. Select a column heading to
-sort by name, category, display order or creation date. The list offers
-10, 25 or 50 rows per page. Scroll across the table on a phone.
+dashboard. Search by product name or internal SKU. Use **Filters** on the
+right side of the toolbar to narrow by category and status. Select a column
+heading to sort by product name, category, price, display order or creation
+date. The **Sizes** column displays each product's saved dimensions as
+compact badges with an in-place **+N more** toggle when more than two sizes
+exist. The **Price** column displays the configured business currency symbol
+once a currency is set under **Settings**. The list offers 10, 25 or 50
+rows per page.
 
-### Create or edit a listing
+### Create one or multiple products
 
-1. Select **Create product**, or open a product by name or **Edit**.
-2. Enter the product name and choose an active category. If no categories
-   appear, create or activate one under **Categories** first.
-3. Add a unique SKU if supplied. Leave it empty if there is no code.
-   Changing capitalization alone does not make a code unique.
-4. Enter an optional price with up to two decimal places. A blank price
-   means unknown. Zero is a saved value. No currency or sales unit has
-   been assumed. Leave the price blank until the amount and unit are agreed.
-5. Add the short summary and full description using approved information.
-   Lower display order numbers come first when sorting by display order.
-6. Keep **Draft** while working. Choose **Published** when the product
-   is ready for the future catalog. An inactive category hides its listings
-   from public selection, even when **Featured product** is on. Move the
-   listing to an active category or save as Draft to retain its old assignment.
-7. Add any confirmed specifications and approved photos, then choose
-   **Create** or **Save changes**. Renaming keeps the original URL slug.
-   If another edit was saved first, reload and review it before retrying.
+1. Select **Create product**. A single blank product card opens by default.
+2. Enter the **Product name** and choose an active **Category**. If no
+   categories appear, create or activate one under **Categories** first.
+3. Enter an optional **Price** with up to two decimal places. The label and
+   prefix show the configured currency from **Settings** (or **Currency
+   unset** until confirmed by the business). Leaving the price blank saves
+   no price; entering `0.00` saves zero.
+4. Under **Available Sizes**, select **Add another size** to enter one or
+   more `Width × Length` dimensions in inches (`in`) or centimeters (`cm`).
+   Remove any entry with its trash button. Duplicate equivalent sizes on
+   the same product are prevented automatically.
+5. Add optional short and full descriptions, publication settings
+   (**Draft** or **Published**, display order, **Featured product**), and
+   any confirmed **Specifications**.
+6. Under **Product images**, upload an optional **Cover Image** (left
+   panel) for catalog listings and optional **Additional Images** (right
+   panel) for the gallery.
+7. To add more products in the same submission, select **+ Add another
+   product** at the bottom right. Previously filled cards collapse
+   automatically to keep scrolling short, and any card can be reopened or
+   removed before submission (dirty cards ask for confirmation).
+8. Select **Create** (or **Create N products**). All products are validated
+   and saved atomically; if any product has errors, affected cards expand
+   automatically and no partial records or stray images are saved.
+
+### Edit an existing product
+
+Open a product by name or choose **Edit** in the Products table. Edit
+details, price, **Available Sizes**, **Specifications**, **Cover Image**,
+or **Saved Additional Images**, then choose **Save changes**. Renaming
+keeps the original URL slug, and any existing internal SKU stays preserved
+automatically.
 
 ### Specifications
 
@@ -63,27 +82,39 @@ label and a value, including units where appropriate. Use a label only
 once per product. Edit either field directly, use the arrows to change
 the order, or select the trash icon on a row to remove it. Save the product.
 
-### Photos
+### Photos (Cover Image and Additional Images)
 
-- Select one or more files under **Add photos**. Use JPEG, PNG or WebP
-  up to 2 MiB each and 6,000 pixels per side. Wait for uploads to finish
-  before saving. Use approved catalog photos only. Anyone with the file
-  URL can see a saved photo, including a photo attached to a draft.
-- Open **Edit** after saving to add a concise description to each photo.
-  The first saved photo is the primary image shown in the list. Use the
-  arrows or drag a row to the top to choose a different one.
-- To replace a photo, clear its preview, select a new file in the same
-  row and review the description. To remove it, use the row's trash icon.
-  Save changes. Removing the primary photo promotes the next one. With
-  no photos left, the list shows **No photo**.
+- **Cover Image (left panel):** Accepts one main product photo (JPEG, PNG
+  or WebP up to 2 MiB and 6,000 pixels per side) plus an optional alt-text
+  description. This image is used for product thumbnails and main catalog
+  displays. If left empty, the first additional image acts as the listing
+  thumbnail fallback (or **No photo** if no images exist).
+- **Additional Images (right panel):** Accepts multiple supporting gallery
+  photos. Reorder, describe, replace or remove additional images without
+  changing your selected **Cover Image**. On **Edit**, select the star
+  button (**Set as cover**) on any saved additional photo to promote it to
+  Cover Image. Anyone with a saved file URL can view it, including draft
+  product photos.
 
-### Retire or delete a product
+### Retire, delete or bulk-delete products
 
-Set **Status** to **Draft** and save to keep a product off the catalog
-without losing its details. Products linked to inquiries cannot be deleted.
-For an unused product, open **Edit**, choose **Delete** and confirm only
-after checking the name. Deletion permanently removes the product, its
-specifications and photos. Its category stays available.
+Set **Status** to **Draft** and save to hide a product without losing its
+details. Products linked to customer inquiries cannot be selected or
+deleted (both their checkbox and **Delete** action are hidden).
+
+- **Delete a single product:** Select **Delete** beside **Edit** in the
+  Products table (or **Delete** in the Edit Product header), review the
+  product name in **Delete product?**, and confirm **Delete product**.
+- **Bulk delete selected products:** Check individual product checkboxes
+  (or use the header **Select All** checkbox to select all eligible rows on
+  the current page). The toolbar **Delete selected (N)** button beside
+  **Filters** activates automatically. Select it to review the list of
+  selected products and thumbnails in **Delete N products?**, then confirm.
+  Selections clear automatically when search, filters, sorting or pages
+  change, and deletion is all-or-nothing if any selected product changes or
+  becomes linked to an inquiry before confirmation. Deletion permanently
+  removes the product, its sizes, specifications and photos while keeping
+  its category intact.
 
 ## Manage categories
 
@@ -95,7 +126,7 @@ or **Display order** to sort and select it again to reverse the order.
 The list starts with 10 rows per page. On a phone, swipe across the table
 to see the remaining columns, or tap a category name to open it.
 
-### Create a category
+### Create one or multiple categories
 
 1. Select **Create category** and enter a unique name of up to 150 characters.
    Changing capitalization alone does not make a new name.
@@ -104,8 +135,13 @@ to see the remaining columns, or tap a category name to open it.
    numbers come first. Leave it at 0 if the order does not matter.
 4. Leave **Active** on for categories available for new listings. Turn it
    off to keep a category for later.
-5. Select **Create** to return to the list, or **Create & create another**
-   to continue entering categories.
+5. To create more categories in the same submission, click anywhere inside
+   the dashed **Add another category** card underneath the last category
+   form (or select **+ Add category** in the upper right). Each new card is
+   independent, preserves your existing entries, and updates the submit
+   button count (**Create 2 categories**, **Create 3 categories**, etc.).
+6. Select **Create category** (or **Create N categories**) to save all
+   categories together in a single transaction.
 
 The small text below the name is the slug, the part of a future web address
 that identifies this category. It is created automatically. Similar names
@@ -209,9 +245,11 @@ Open [Settings](http://127.0.0.1:8000/admin/settings) from the sidebar or
 dashboard to maintain public company details used across the upcoming public
 website:
 
-- **Company identity:** Company name, short company description, optional
-  website logo (JPEG, PNG or WebP up to 2 MiB and 6,000 pixels per side)
-  and accessible logo alt text.
+- **Company identity:** Company name, optional **Product price currency**
+  (`USD`, `PHP`, `CAD`, `EUR`, `GBP` or `AUD` — leave unset until confirmed
+  by the business; never converts existing stored prices), short company
+  description, optional website logo (JPEG, PNG or WebP up to 2 MiB and
+  6,000 pixels per side) and accessible logo alt text.
 - **Contact information:** Company email address, contact phone number,
   business hours and business address.
 - **Social media links:** Optional Facebook, Instagram and LinkedIn profile

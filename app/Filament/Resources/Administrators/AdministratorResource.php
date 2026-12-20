@@ -36,6 +36,8 @@ class AdministratorResource extends Resource
 
     protected static ?int $navigationSort = 5;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Administration';
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()

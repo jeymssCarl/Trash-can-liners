@@ -15,6 +15,7 @@ a general message has none. That distinction is enforced at submission time.
 ```mermaid
 erDiagram
     categories ||--o{ products : groups
+    products ||--o{ product_sizes : dimensions
     products ||--o{ product_images : illustrates
     products ||--o{ product_specifications : describes
     products ||--o{ inquiry_products : requested
@@ -48,6 +49,14 @@ erDiagram
         boolean is_primary
         int sort_order
         tinyint primary_slot
+    }
+    product_sizes {
+        bigint id PK
+        bigint product_id FK
+        decimal width
+        decimal length
+        enum unit
+        int sort_order
     }
     product_specifications {
         bigint id PK
@@ -136,27 +145,43 @@ Price is optional. NULL means unknown and zero is distinct. The form
 accepts amounts from 0 through 9,999,999,999.99. No stock or checkout
 fields were introduced.
 
-### Images and specifications
+### Sizes, images and specifications
 
 | Table | Field | Storage and meaning |
 | --- | --- | --- |
+| product_sizes | product_id | FK to products.id (`ON DELETE CASCADE`) |
+| product_sizes | width | DECIMAL(8,2) UNSIGNED, positive width (`CHECK width > 0`) |
+| product_sizes | length | DECIMAL(8,2) UNSIGNED, positive length (`CHECK length > 0`) |
+| product_sizes | unit | ENUM `in` or `cm`, defaults to `in` |
+| product_sizes | sort_order | Display order for sizes within a product |
 | product_images | product_id | FK to products.id |
 | product_images | image_path | Unique VARCHAR(255), relative Storage path |
 | product_images | alt_text | Optional VARCHAR(255), accessible image description |
-| product_images | is_primary | Boolean, defaults to false |
+| product_images | is_primary | Boolean, defaults to false (`true` = explicit Cover Image) |
 | product_images | primary_slot | Generated virtual TINYINT, 1 when primary and NULL otherwise |
-| product_images | sort_order | Gallery display order |
+| product_images | sort_order | Gallery display order (`0` for cover, `1..N` for additional images) |
 | product_specifications | product_id | FK to products.id |
 | product_specifications | specification_name | VARCHAR(120), client-supplied label |
 | product_specifications | specification_value | TEXT, client-supplied value including units where relevant |
 | product_specifications | sort_order | Specification display order |
 
-A product may have zero images or specifications. The unique pair
-`(product_id, primary_slot)` allows many secondary images and at most one
-primary. In a transaction, clear the old primary before selecting the new
-one. Never assign the generated column. The unique pair
-`(product_id, specification_name)` prevents duplicate labels within a product.
-Use a confirmed value for each label and omit missing specifications.
+Phase 02-B introduced `product_sizes` (`2026_12_20_000011_create_product_sizes_table`)
+without altering, renaming or removing `products.sku`. Existing SKU values
+remain preserved on every edit, internal SKU uniqueness remains enforced
+at the database and service layers, and the Products table search bar still
+matches `products.sku`. `product_sizes` enforces `UNIQUE (product_id, width, length, unit)`
+(`product_sizes_unique_dimensions`) and MariaDB CHECK
+`product_sizes_positive_dimensions (width > 0 AND length > 0)`.
+
+A product may have zero sizes, images or specifications. The unique pair
+`(product_id, primary_slot)` allows many additional gallery images and at
+most one explicit Cover Image (`is_primary = true`). Reordering additional
+gallery images never modifies the explicit Cover Image; when no cover image
+is set, `Product::displayImage()` falls back to the first gallery image for
+listing thumbnails. Never assign the generated `primary_slot` column. The
+unique pair `(product_id, specification_name)` prevents duplicate labels
+within a product. Use a confirmed value for each label and omit missing
+specifications.
 
 ### Inquiries and private correspondence
 
@@ -191,6 +216,7 @@ the precision, range and permitted product list before storage.
 | --- | --- | --- |
 | site_settings | singleton_key | Unique TINYINT UNSIGNED defaulting to `1`; MariaDB CHECK `site_settings_singleton_only` enforces `singleton_key = 1` so at most one row can exist |
 | site_settings | company_name | Optional VARCHAR(200), confirmed public business name |
+| site_settings | currency_code | Optional VARCHAR(3) (`USD`, `PHP`, `CAD`, `EUR`, `GBP`, `AUD`), defaults to `NULL` until business currency is confirmed; formats display only without converting stored prices |
 | site_settings | company_email | Optional VARCHAR(254), public contact email |
 | site_settings | contact_number | Optional VARCHAR(40), public phone number |
 | site_settings | business_address | Optional TEXT, multiline business address |
@@ -216,6 +242,7 @@ the intended lookups.
 | --- | --- | --- |
 | categories | (is_active, sort_order) | No parent |
 | products | (category_id, status, sort_order), (status, is_featured, sort_order) | Restrict category deletion while it contains products |
+| product_sizes | (product_id, sort_order) | Cascade from product |
 | product_images | (product_id, sort_order) | Cascade from product |
 | product_specifications | (product_id, sort_order) | Cascade from product |
 | inquiries | (status, created_at), (inquiry_type, created_at) | No parent |
@@ -268,29 +295,42 @@ These are application rules across tables. The database alone cannot
 ensure that a newly created quote has finished receiving its lines.
 Recheck eligibility inside the future submission transaction.
 
-### Product editing and image storage
+### Product editing, batch creation and image storage
 
-`ProductPolicy` limits the resource to administrators. `ProductEditor`
-locks existing products, checks a locked form revision to reject stale
-edits, verifies the category and writes product and child rows in a
-transaction. Existing specification IDs survive edits and reordering.
-New products require active categories. A product in a subsequently
-deactivated category may keep that category when saved as a draft.
-Only unreferenced products can be deleted.
+`ProductPolicy` limits the resource to administrators and uses eager-loaded
+`inquiry_products_exists` when available to prevent N+1 queries during
+table selection and action rendering. `ProductEditor` locks existing
+products, checks a locked column-scoped form revision (`REVISION_COLUMNS`
+plus sizes, specifications and images) to reject stale edits, verifies the
+category and writes product and child rows in a transaction.
+`ProductEditor::saveBatch()` pre-validates every entry and upload in a
+multi-product submission and creates all records atomically in a single
+transaction, rolling back DB writes and discarding any newly written files
+on error without touching pre-existing product files.
+`ProductEditor::deleteMany()` re-verifies existence, authorization,
+inquiry restrictions and per-record revision snapshots under `lockForUpdate()`
+for all-or-nothing transactional bulk deletion.
 
-`ProductPhotos` verifies the submitted rows belong to the product. The first
-gallery row occupies the primary slot. It clears a previous selection before
-promoting another row. New files use `products/{product-id}/{uuid}.{ext}`
-on the public disk. The server checks the extension, MIME type, image
-dimensions and decodability for JPEG, PNG and WebP. The limits are 2 MiB
-per file and 6,000 pixels per side. Only relative paths and metadata enter
-MariaDB. Saving a replacement preserves the image row.
+`ProductPhotos` synchronizes explicit cover images (`cover_upload`,
+`is_primary = true, sort_order = 0`) independently of additional gallery
+images (`gallery` and `uploads`, `is_primary = false, sort_order = 1..N`),
+preventing duplicate path references and preserving existing `is_primary`
+records seamlessly. New files use `products/{product-id}/{uuid}.{ext}` on
+the public disk and are validated for extension, MIME type, dimensions
+(max 6,000 px per side), size (max 2 MiB) and GD decodability (JPEG, PNG,
+WebP). Obsolete files are deleted only after database commit and only if
+no remaining `product_images` row references the path.
 
-New files are removed on transaction failure. Obsolete files are deleted
-after commit, including on product deletion. The database and filesystem
-cannot commit atomically. Failed cleanup is retried and persistent failures
-log a warning with the generated filename. See the [setup guide](DEVELOPMENT_SETUP.md)
-for recovery and backups.
+### Phase 02-B additive migrations and rollback
+
+Batch 7 added two reversible additive migrations (`16` total applied):
+`2026_12_20_000010_add_currency_code_to_site_settings_table` and
+`2026_12_20_000011_create_product_sizes_table`. Both leave existing
+`products`, `products.sku`, `products.price`, `product_images`,
+`categories`, `inquiries` and `site_settings` intact. To roll back only
+Phase 02-B in an emergency (after backing up any saved `product_sizes`
+rows), run `php artisan migrate:rollback --step=2` (never `migrate:fresh`
+or `db:wipe`).
 
 ### Inquiry management and response workflow
 

@@ -24,7 +24,9 @@ class EditCategory extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->modalDescription('This permanently deletes the category. You cannot undo this action.')
+                ->modalHeading('Delete category?')
+                ->modalDescription(fn (Category $record): string => "Are you sure you want to delete \"{$record->name}\"? This category will be permanently removed. This action cannot be undone.")
+                ->modalSubmitActionLabel('Delete category')
                 ->failureNotificationTitle(self::HAS_PRODUCTS)
                 ->using(function (Category $record): bool {
                     if ($record->products()->exists()) {

@@ -1,7 +1,17 @@
-<form method="POST" action="{{ filament()->getLogoutUrl() }}" class="border-t border-gray-200 p-4">
-    @csrf
-    <button type="submit" class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary-700">
-        <x-filament::icon icon="heroicon-o-arrow-right-on-rectangle" class="size-5" />
-        Log out
-    </button>
-</form>
+@php
+    $user = filament()->auth()->user();
+@endphp
+
+<div class="admin-account">
+    <a class="admin-identity" href="{{ \App\Filament\Pages\Profile::getUrl() }}" aria-label="My Profile">
+        <span class="admin-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+        <span><strong>{{ $user->name }}</strong><small>Administrator</small></span>
+    </a>
+    <form method="POST" action="{{ filament()->getLogoutUrl() }}">
+        @csrf
+        <button type="submit" title="Log out" aria-label="Log out">
+            <x-filament::icon icon="heroicon-o-arrow-right-on-rectangle" />
+            <span class="fi-sr-only">Log out</span>
+        </button>
+    </form>
+</div>

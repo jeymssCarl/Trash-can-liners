@@ -14,6 +14,97 @@ $php = 'C:\tools\php84\php.exe'
 npm.cmd run build
 ```
 
+## Phase 02-C targeted UI/UX refinement checks on 20 December 2026
+
+The complete test suite passed with **106 tests and 2,387 assertions**
+(`0` failures, `0` errors), Laravel Pint passed across all Phase 02-C PHP
+files, and `npm.cmd run build` succeeded cleanly.
+
+- **Global modal centering measurements (Headless Chrome):** Measured 15
+  modal scenarios across 7 viewports (`1920×1080`, `1440×900`, `1366×768`,
+  `1280×720`, `1024×768`, `768×1024`, `390×844`), short-screen `1280×540`,
+  expanded and collapsed sidebar states, top/middle/bottom scroll offsets,
+  and 5 modal types (single product delete, bulk product delete, inquiry
+  delete, add administrator, and remove unsaved category). Every scenario
+  measured **`0.00px` horizontal** and **`0.00px`–`0.01px` vertical** center
+  deviation (down from `-130.13px` before the fix), zero redundant
+  confirmation prompts, safe initial `Cancel` focus on destructive modals,
+  Escape dismissal, and properly positioned top-right toast notifications.
+- **Interactive dashed Add Category card (Headless Chrome + PHPUnit):**
+  Verified exact `0px` left/width/height alignment with `Category 1`
+  (`1120×350px` at `1440×900`, `16px` radius), fixed `350px` height
+  unaffected by validation errors (`376px` card height vs. `350px` slot),
+  compact `188px` mobile height (`390×844`), `0` overflow across all 7
+  viewports, hover state transitions, full-card clickability (icon, label,
+  empty area), keyboard `Enter` and `Space` activation, preserved
+  upper-right `Add category` shortcut, dirty middle-card removal modal,
+  and clean multi-category batch submission with zero empty or duplicate
+  records and zero console/HTTP errors.
+
+## Phase 02-B product management enhancement checks on 20 December 2026
+
+The complete test suite passed with **105 tests and 2,360 assertions**
+(`0` failures, `0` errors), including the new 15-test
+`ProductEnhancementTest` suite covering all 55 functional scenarios.
+Laravel Pint passed on all Phase 02-B PHP files and `npm.cmd run build`
+compiled all Filament and public assets cleanly. To run the Phase 02-B
+product suites independently:
+
+```powershell
+& $php -d extension=pdo_sqlite vendor/bin/phpunit --filter "ProductEnhancementTest|ProductManagementTest"
+```
+
+- **Table selection & single/bulk deletion:** Verified checkbox selection,
+  current-page-only `Select All`, exclusion of inquiry-linked products,
+  indeterminate header state, disabled-at-zero and dynamic `(N)` toolbar
+  `Delete selected` button beside `Filters`, selection clearing on search/
+  filters/sorting/pagination, individual and bulk confirmation modals
+  (cancel vs. confirm, safe initial Cancel focus, permanent-deletion
+  warning), stale-selection and inquiry-link all-or-nothing rollback,
+  post-commit unreferenced file cleanup, pagination reconciliation, and
+  non-admin authorization denial.
+- **Currency & pricing:** Verified unset default (`NULL`), `USD` (`$`) and
+  `PHP` (`₱`) formatting across table/create/edit, decimal values, blank
+  vs. `0.00` distinction, invalid price and invalid currency rejection, and
+  zero conversion/mutation of existing prices when switching currency.
+- **Available Sizes & SKU preservation:** Verified single and multi-size
+  creation (`in` and `cm`), removing middle size entries, rejecting zero,
+  negative, incomplete, invalid-unit and canonical duplicate entries
+  (`12 × 12 in` vs. `12.00 × 12.0 in`), table `Sizes` badges and in-place
+  `+N more` expansion, hidden visible SKU input, preserved existing
+  `products.sku` values on edit, and retained internal SKU search.
+- **Cover Image vs. Additional Images:** Verified separate 35%/65% upload
+  panels, explicit cover (`is_primary = true`) vs. gallery (`is_primary =
+  false`), gallery reordering preserving cover, `Set as cover` promotion,
+  fallback thumbnail when no cover is set, upload validation, and legacy
+  `product_images` compatibility.
+- **Multiple product creation:** Verified removal of `Create & create
+  another`, `[ Create / Create N products ] [ Cancel ]` left + `[ + Add
+  another product ]` far-right alignment, 1/3/5 independent product batches
+  with isolated images/sizes/specs, auto-collapsing filled cards, dirty
+  removal and cancel confirmations, zero partial DB/image writes on batch
+  validation failure or simulated mid-batch DB failure, duplicate-submit
+  protection, Edit Product isolation, and public `/` compatibility.
+- **Isolated offline MariaDB 11.8.10 verification:** Verified forward
+  application of migrations `2026_12_20_000010` and `2026_12_20_000011`,
+  `product_sizes_positive_dimensions` CHECK constraint,
+  `product_sizes_unique_dimensions` UNIQUE index, `ON DELETE CASCADE`,
+  preservation of existing `products.sku`/`products.price`/`product_images`,
+  clean 2-step rollback (`migrate:rollback --step=2`), and clean re-apply.
+- **Live Headless Chrome QA across 7 viewports:** Executed against an
+  isolated SQLite database (`SESSION_DRIVER=database`, `CACHE_STORE=database`)
+  and cleaned temporary QA files afterward. Verified **0 console errors**,
+  **0 HTTP 4xx/5xx errors**, and **0 horizontal page overflow** across
+  all **21 page × viewport combinations** (`1920×1080`, `1440×900`,
+  `1366×768`, `1280×720`, `1024×768`, `768×1024`, `390×844` on
+  `/admin/products`, `/admin/products/create`, and `/admin/products/{id}/edit`).
+- **Real development database (`company_website`):** Applied batch 7
+  (`16` total migrations). Preserved the existing product (`id=1`,
+  `sku="wew"`, `price="5666.00"`), its image, category and administrator
+  account unchanged; `site_settings` remained empty (`0` rows, business
+  currency intentionally unset pending client confirmation) and
+  `storage/app/public/` remained clean.
+
 ## Phases 10–12 dashboard, settings, accounts and final admin checks on 20 December 2026
 
 The complete Admin Dashboard test suite passed with **84 tests and 1,784

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CurrencyCode;
 use App\Enums\ProductStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -39,9 +40,33 @@ class Product extends Model
         return $this->hasOne(ProductImage::class)->where('is_primary', true);
     }
 
+    public function displayImage(): ?ProductImage
+    {
+        if ($this->relationLoaded('primaryImage') && $this->primaryImage !== null) {
+            return $this->primaryImage;
+        }
+
+        if ($this->relationLoaded('images')) {
+            return $this->images->first(fn (ProductImage $image): bool => $image->is_primary)
+                ?? $this->images->first();
+        }
+
+        return $this->primaryImage()->first() ?? $this->images()->first();
+    }
+
     public function specifications(): HasMany
     {
         return $this->hasMany(ProductSpecification::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function sizes(): HasMany
+    {
+        return $this->hasMany(ProductSize::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function formattedPrice(?CurrencyCode $currency = null): ?string
+    {
+        return CurrencyCode::formatDecimal($this->price !== null ? (string) $this->price : null, $currency);
     }
 
     public function inquiryProducts(): HasMany

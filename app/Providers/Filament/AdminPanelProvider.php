@@ -8,6 +8,7 @@ use App\Filament\Pages\Settings;
 use App\Filament\Resources\Administrators\AdministratorResource;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Inquiries\InquiryResource;
+use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\ProductResource;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -15,6 +16,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Tables\View\TablesRenderHook;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -38,9 +40,20 @@ class AdminPanelProvider extends PanelProvider
             ->topbar(false)
             ->globalSearch(false)
             ->userMenu(false)
+            ->brandLogo(fn (): View => view('filament.brand'))
+            ->brandLogoHeight('2.5rem')
+            ->sidebarWidth('15rem')
+            ->sidebarCollapsibleOnDesktop()
+            ->collapsibleNavigationGroups(false)
+            ->navigationGroups(['Workspace', 'Administration'])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): View => view('filament.logout'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View => view('filament.login-footer'))
+            ->renderHook(
+                TablesRenderHook::TOOLBAR_SEARCH_AFTER,
+                fn (): View => view('filament.tables.delete-selected-button'),
+                scopes: ListProducts::class,
+            )
             ->colors([
                 'primary' => [
                     50 => '#eef6f1',

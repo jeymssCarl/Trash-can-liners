@@ -3,6 +3,7 @@
 namespace App\Validation;
 
 use App\Enums\ProductStatus;
+use App\Enums\SizeUnit;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductSpecification;
@@ -13,6 +14,8 @@ class CatalogRules
     public const IMAGE_MAX_KB = 2048;
 
     public const PRICE = ['nullable', 'numeric', 'decimal:0,2', 'between:0,9999999999.99'];
+
+    public const SIZE_DIMENSION = ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999.99'];
 
     private const SORT_ORDER = ['sometimes', 'integer', 'between:0,4294967295'];
 
@@ -52,6 +55,16 @@ class CatalogRules
             'image_path' => ['missing'],
             'alt_text' => ['nullable', 'string', 'max:255'],
             'is_primary' => ['sometimes', 'boolean'],
+            'sort_order' => self::SORT_ORDER,
+        ];
+    }
+
+    public static function size(): array
+    {
+        return [
+            'width' => self::SIZE_DIMENSION,
+            'length' => self::SIZE_DIMENSION,
+            'unit' => ['required', 'string', Rule::enum(SizeUnit::class)],
             'sort_order' => self::SORT_ORDER,
         ];
     }

@@ -29,7 +29,13 @@ class ProductPolicy
 
     public function delete(User $user, Product $product): bool
     {
-        return $user->is_admin === true && ! $product->inquiryProducts()->exists();
+        if ($user->is_admin !== true) {
+            return false;
+        }
+
+        $linked = $product->getAttribute('inquiry_products_exists');
+
+        return $linked !== null ? ! (bool) $linked : ! $product->inquiryProducts()->exists();
     }
 
     public function deleteAny(User $user): bool

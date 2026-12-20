@@ -2,6 +2,7 @@
 
 namespace App\Validation;
 
+use App\Enums\CurrencyCode;
 use App\Models\User;
 use Closure;
 use Illuminate\Validation\Rule;
@@ -13,6 +14,7 @@ class SettingsRules
     {
         return [
             'company_name' => ['nullable', 'string', 'max:200'],
+            'currency_code' => ['nullable', 'string', Rule::enum(CurrencyCode::class)],
             'company_email' => ['nullable', 'email', 'max:254'],
             'contact_number' => ['nullable', 'string', 'max:40'],
             'business_address' => ['nullable', 'string', 'max:2000'],

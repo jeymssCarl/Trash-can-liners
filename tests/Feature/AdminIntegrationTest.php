@@ -81,7 +81,9 @@ class AdminIntegrationTest extends DatabaseTestCase
 
         // 3. Category workflow: create, edit, deactivate, reactivate.
         Livewire::test(CreateCategory::class)
-            ->fillForm(['name' => 'Commercial Liners', 'description' => 'Heavy duty liners', 'sort_order' => 1, 'is_active' => true])
+            ->fillForm(['categories' => [
+                ['name' => 'Commercial Liners', 'description' => 'Heavy duty liners', 'sort_order' => 1, 'is_active' => true],
+            ]])
             ->call('create')
             ->assertHasNoFormErrors();
 
@@ -101,38 +103,47 @@ class AdminIntegrationTest extends DatabaseTestCase
             ->assertHasNoFormErrors();
         $this->assertTrue($category->refresh()->is_active);
 
-        // 4. Product workflow: create with specs and multiple photos, swap primary, publish, search/filter.
+        // 4. Product workflow: create with sizes, specs, cover + additional photos, swap cover, publish, search/filter.
         Livewire::test(CreateProduct::class)
             ->fillForm([
-                'name' => '55-Gallon Drum Liner',
-                'sku' => 'DRUM-55',
-                'category_id' => $category->id,
-                'short_description' => 'Extra strong drum liner.',
-                'description' => 'Full commercial specification text.',
-                'status' => ProductStatus::Draft->value,
-                'sort_order' => 1,
-                'is_featured' => true,
-                'specifications' => [
-                    ['specification_name' => 'Capacity', 'specification_value' => '55 gallons'],
-                    ['specification_name' => 'Color', 'specification_value' => 'Black'],
-                ],
-                'uploads' => [
-                    UploadedFile::fake()->image('front.png', 100, 100),
-                    UploadedFile::fake()->image('roll.webp', 100, 100),
-                ],
+                'products' => [[
+                    'name' => '55-Gallon Drum Liner',
+                    'category_id' => $category->id,
+                    'short_description' => 'Extra strong drum liner.',
+                    'description' => 'Full commercial specification text.',
+                    'status' => ProductStatus::Draft->value,
+                    'sort_order' => 1,
+                    'is_featured' => true,
+                    'sizes' => [
+                        ['width' => '38', 'length' => '58', 'unit' => 'in'],
+                    ],
+                    'specifications' => [
+                        ['specification_name' => 'Capacity', 'specification_value' => '55 gallons'],
+                        ['specification_name' => 'Color', 'specification_value' => 'Black'],
+                    ],
+                    'cover_upload' => [UploadedFile::fake()->image('front.png', 100, 100)],
+                    'cover_alt_text' => 'Front view',
+                    'uploads' => [
+                        UploadedFile::fake()->image('roll.webp', 100, 100),
+                    ],
+                ]],
             ])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $product = Product::sole();
+        $product->update(['sku' => 'DRUM-55']);
         [$firstImage, $secondImage] = $product->images;
+        $this->assertTrue($firstImage->is_primary);
+        $this->assertFalse($secondImage->is_primary);
         $this->assertFalse(Gate::allows('delete', $category));
 
         Livewire::test(EditProduct::class, ['record' => $product->id])
             ->fillForm([
                 'status' => ProductStatus::Published->value,
+                'cover_upload' => [$secondImage->image_path],
+                'cover_alt_text' => 'Roll view',
                 'gallery' => [
-                    ['id' => $secondImage->id, 'file' => [$secondImage->image_path], 'alt_text' => 'Roll view'],
                     ['id' => $firstImage->id, 'file' => [$firstImage->image_path], 'alt_text' => 'Front view'],
                 ],
             ])
@@ -140,6 +151,7 @@ class AdminIntegrationTest extends DatabaseTestCase
             ->assertHasNoFormErrors();
 
         $this->assertTrue($product->refresh()->primaryImage->is($secondImage));
+        $this->assertSame('DRUM-55', $product->sku);
         $this->assertSame(ProductStatus::Published, $product->status);
 
         Livewire::test(ListProducts::class)

@@ -39,6 +39,8 @@ class InquiryResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Workspace';
+
     public static function canCreate(): bool
     {
         return false;
@@ -72,12 +74,6 @@ class InquiryResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('inquiry_reference')
-                    ->label('Reference')
-                    ->fontFamily(FontFamily::Mono)
-                    ->copyable()
-                    ->searchable()
-                    ->sortable(),
                 TextColumn::make('customer_name')
                     ->label('Customer')
                     ->searchable(['customer_name', 'email', 'company_name'])
@@ -116,6 +112,12 @@ class InquiryResource extends Resource
                     ->date('M j, Y')
                     ->tooltip(fn (Inquiry $record): ?string => $record->created_at?->format('M j, Y g:i A'))
                     ->sortable(),
+                TextColumn::make('inquiry_reference')
+                    ->label('Reference')
+                    ->fontFamily(FontFamily::Mono)
+                    ->copyable()
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('updated_at')
                     ->label('Last updated')
                     ->dateTime('M j, Y g:i A')
@@ -144,10 +146,9 @@ class InquiryResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->columns(['xl' => 2])->components([
             Section::make('Inquiry overview')
-                ->columnSpanFull()
-                ->columns(3)
+                ->columns(2)
                 ->schema([
                     TextEntry::make('inquiry_reference')
                         ->label('Reference')
@@ -180,7 +181,6 @@ class InquiryResource extends Resource
                         }),
                 ]),
             Section::make('Customer contact')
-                ->columnSpanFull()
                 ->columns(2)
                 ->schema([
                     TextEntry::make('customer_name')

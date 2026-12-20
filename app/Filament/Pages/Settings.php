@@ -2,12 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\CurrencyCode;
 use App\Models\SiteSetting;
 use App\Services\SiteSettingsManager;
 use App\Validation\CatalogRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -36,6 +38,8 @@ class Settings extends Page
 
     protected static ?int $navigationSort = 4;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Administration';
+
     /**
      * @var array<string, mixed>|null
      */
@@ -47,6 +51,11 @@ class Settings extends Page
     public static function canAccess(): bool
     {
         return Gate::allows('viewAny', SiteSetting::class);
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'website-settings'];
     }
 
     public function getSubheading(): ?string
@@ -66,6 +75,7 @@ class Settings extends Page
 
         $this->form->fill([
             'company_name' => $setting->company_name,
+            'currency_code' => $setting->currency_code?->value,
             'short_description' => $setting->short_description,
             'logo' => $setting->logo_path,
             'logo_alt_text' => $setting->logo_alt_text,
@@ -86,7 +96,7 @@ class Settings extends Page
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->columns(['xl' => 2])->components([
             Section::make('Company identity')
                 ->description('Basic company details and optional logo for the public website.')
                 ->columns(2)
@@ -96,8 +106,12 @@ class Settings extends Page
                         ->trim()
                         ->string()
                         ->maxLength(200)
-                        ->placeholder('Confirmed business name')
-                        ->columnSpanFull(),
+                        ->placeholder('Confirmed business name'),
+                    Select::make('currency_code')
+                        ->label('Product price currency')
+                        ->options(CurrencyCode::class)
+                        ->placeholder('Not configured yet')
+                        ->helperText('Optional. Leave unset until the client confirms the business currency. Does not convert existing prices.'),
                     Textarea::make('short_description')
                         ->label('Short company description')
                         ->trim()
@@ -120,7 +134,7 @@ class Settings extends Page
                         ->trim()
                         ->string()
                         ->maxLength(255)
-                        ->placeholder('For example: Dirt Cheap Trash Can Liners logo')
+                        ->placeholder('Company logo')
                         ->helperText('Used by screen readers and shown if the logo fails to load.'),
                 ]),
             Section::make('Contact information')
@@ -156,7 +170,8 @@ class Settings extends Page
                 ]),
             Section::make('Social media links')
                 ->description('Optional public profile URLs. Use full https:// links.')
-                ->columns(1)
+                ->columnSpanFull()
+                ->columns(['md' => 3])
                 ->schema([
                     TextInput::make('facebook_url')
                         ->label('Facebook URL')

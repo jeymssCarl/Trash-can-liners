@@ -107,6 +107,7 @@ class SiteSettingsManager
     {
         $fields = [
             'company_name',
+            'currency_code',
             'company_email',
             'contact_number',
             'business_address',
@@ -119,7 +120,13 @@ class SiteSettingsManager
         ];
 
         foreach ($fields as $field) {
-            if (array_key_exists($field, $data) && is_string($data[$field])) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+            if ($data[$field] instanceof \BackedEnum) {
+                $data[$field] = $data[$field]->value;
+            }
+            if (is_string($data[$field])) {
                 $trimmed = trim($data[$field]);
                 $data[$field] = $trimmed === '' ? null : $trimmed;
             }

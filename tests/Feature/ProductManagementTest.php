@@ -53,7 +53,8 @@ class ProductManagementTest extends DatabaseTestCase
     private function withGallery(): Product
     {
         return app(ProductEditor::class)->save(new Product, $this->data([
-            'uploads' => [$this->photo(), $this->photo('other.jpg')],
+            'cover_upload' => $this->photo(),
+            'uploads' => [$this->photo('other.jpg')],
         ]));
     }
 
@@ -66,8 +67,10 @@ class ProductManagementTest extends DatabaseTestCase
     {
         Livewire::test(ListProducts::class)->assertSeeText('No products yet');
         foreach (['Sample Group', 'Sample-Group'] as $name) {
-            Livewire::test(CreateProduct::class)
-                ->fillForm(['name' => $name, 'category_id' => $this->category->id])
+            $page = Livewire::test(CreateProduct::class);
+            $key = array_key_first($page->get('data.products'));
+            $page->set("data.products.{$key}.name", $name)
+                ->set("data.products.{$key}.category_id", $this->category->id)
                 ->set('data.id', 999)->set('data.slug', 'untrusted')
                 ->call('create')->assertHasNoFormErrors()->assertRedirect();
         }
@@ -77,20 +80,56 @@ class ProductManagementTest extends DatabaseTestCase
         $this->assertFalse(Gate::allows('delete', $this->category));
         $this->assertDatabaseCount('product_specifications', 0);
         $this->assertDatabaseCount('product_images', 0);
+        $this->assertDatabaseCount('product_sizes', 0);
     }
 
     public function test_form_rejects_missing_invalid_and_duplicate_fields(): void
     {
         $inactive = Category::factory()->create(['is_active' => false]);
         Product::factory()->create(['sku' => 'TAKEN']);
-        Livewire::test(CreateProduct::class)
-            ->fillForm(['name' => ' ', 'category_id' => 99999, 'price' => -2, 'sort_order' => -1, 'status' => 'active'])
-            ->call('create')->assertHasFormErrors(['name', 'category_id', 'price', 'sort_order', 'status'])
-            ->fillForm(['name' => str_repeat('A', 201), 'category_id' => $inactive->id, 'price' => '1.234', 'sku' => ' TAKEN '])
-            ->call('create')->assertHasFormErrors(['name', 'category_id', 'price', 'sku'])
-            ->fillForm(['short_description' => str_repeat('x', 501), 'description' => str_repeat('x', 15001),
-                'sku' => str_repeat('a', 81), 'price' => '10000000000'])
-            ->call('create')->assertHasFormErrors(['short_description', 'description', 'sku', 'price']);
+
+        $page = Livewire::test(CreateProduct::class);
+        $key = array_key_first($page->get('data.products'));
+
+        $page->set("data.products.{$key}", ['name' => ' ', 'category_id' => 99999, 'price' => -2, 'sort_order' => -1, 'status' => 'active'])
+            ->call('create')->assertHasFormErrors([
+                "products.{$key}.name",
+                "products.{$key}.category_id",
+                "products.{$key}.price",
+                "products.{$key}.sort_order",
+                "products.{$key}.status",
+            ])
+            ->set("data.products.{$key}", ['name' => str_repeat('A', 201), 'category_id' => $inactive->id, 'price' => '1.234', 'status' => 'draft', 'sort_order' => 0])
+            ->call('create')->assertHasFormErrors([
+                "products.{$key}.name",
+                "products.{$key}.category_id",
+                "products.{$key}.price",
+            ])
+            ->set("data.products.{$key}", [
+                'name' => 'Valid',
+                'category_id' => $this->category->id,
+                'status' => 'draft',
+                'sort_order' => 0,
+                'short_description' => str_repeat('x', 501),
+                'description' => str_repeat('x', 15001),
+                'price' => '10000000000',
+            ])
+            ->call('create')->assertHasFormErrors([
+                "products.{$key}.short_description",
+                "products.{$key}.description",
+                "products.{$key}.price",
+            ]);
+
+        // Internal SKU uniqueness and length constraints remain enforced at the service layer.
+        foreach ([' TAKEN ', str_repeat('a', 81)] as $badSku) {
+            try {
+                app(ProductEditor::class)->save(new Product, $this->data(['sku' => $badSku]));
+                $this->fail('Invalid internal SKU was accepted.');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('data.sku', $error->errors());
+            }
+        }
+
         $this->assertDatabaseCount('products', 1);
     }
 
@@ -100,22 +139,32 @@ class ProductManagementTest extends DatabaseTestCase
         $next = Category::factory()->create();
         $other = Product::factory()->create(['sku' => 'PRODUCT-2']);
         $changes = [
-            'category_id' => $next->id, 'name' => 'Updated product', 'price' => '12.45', 'sku' => 'PRODUCT-1',
+            'category_id' => $next->id, 'name' => 'Updated product', 'price' => '12.45',
             'status' => 'published', 'description' => 'Full text', 'short_description' => 'Short text',
             'sort_order' => 15, 'is_featured' => true,
         ];
-        $this->edit($product)->fillForm(['sku' => $other->sku])->call('save')->assertHasFormErrors(['sku'])
-            ->fillForm($changes)->call('save')->assertHasNoFormErrors();
-        $this->assertDatabaseHas('products', $changes + ['id' => $product->id, 'slug' => $product->slug]);
+
+        // Editing through the form preserves the existing internal SKU untouched.
+        $this->edit($product)->fillForm($changes)->call('save')->assertHasNoFormErrors();
+        $this->assertDatabaseHas('products', $changes + ['id' => $product->id, 'slug' => $product->slug, 'sku' => 'PRODUCT-1']);
         $this->assertSame('12.45', $product->refresh()->price);
         $this->assertSame(ProductStatus::Published, $product->status);
         $this->assertTrue(Gate::allows('delete', $this->category));
         $this->assertFalse(Gate::allows('delete', $next));
+
+        // Service-level internal SKU duplicate check remains enforced.
+        try {
+            app(ProductEditor::class)->save($product, $changes + ['sku' => $other->sku], ProductEditor::revision($product));
+            $this->fail('Duplicate internal SKU accepted.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('data.sku', $error->errors());
+        }
+
         $next->update(['is_active' => false]);
         $this->edit($product)->call('save')->assertHasFormErrors(['category_id'])
-            ->fillForm(['status' => 'draft', 'price' => null, 'sku' => ''])->call('save')->assertHasNoFormErrors();
+            ->fillForm(['status' => 'draft', 'price' => null])->call('save')->assertHasNoFormErrors();
         $this->assertSame(ProductStatus::Draft, $product->refresh()->status);
-        $this->assertNull($product->sku);
+        $this->assertSame('PRODUCT-1', $product->sku);
         $this->assertNull($product->price);
     }
 
@@ -155,7 +204,7 @@ class ProductManagementTest extends DatabaseTestCase
             ['specification_name' => 'First', 'specification_value' => 'A'],
             ['specification_name' => 'Second', 'specification_value' => 'B'],
         ];
-        Livewire::test(CreateProduct::class)->fillForm($this->data(['specifications' => $rows]))
+        Livewire::test(CreateProduct::class)->fillForm(['products' => [$this->data(['specifications' => $rows])]])
             ->call('create')->assertHasNoFormErrors();
         $product = Product::sole();
         [$a, $b] = $product->specifications;
@@ -173,38 +222,53 @@ class ProductManagementTest extends DatabaseTestCase
     public function test_empty_and_duplicate_specifications_are_rejected(): void
     {
         foreach ([['', ''], ['Sample', 'Sample'], ['Sample', 'sample']] as [$first, $second]) {
-            Livewire::test(CreateProduct::class)->fillForm($this->data(['specifications' => [
+            Livewire::test(CreateProduct::class)->fillForm(['products' => [$this->data(['specifications' => [
                 ['specification_name' => $first, 'specification_value' => $first],
                 ['specification_name' => $second, 'specification_value' => 'B'],
-            ]]))->call('create')->assertHasFormErrors();
+            ]])]])->call('create')->assertHasFormErrors();
         }
         $this->assertDatabaseCount('products', 0);
     }
 
     public function test_upload_multiple_images_and_manage_primary_replacement_and_removal(): void
     {
-        Livewire::test(CreateProduct::class)->fillForm($this->data(['uploads' => [$this->photo(), $this->photo('other.jpg')]]))
-            ->call('create')->assertHasNoFormErrors();
+        Livewire::test(CreateProduct::class)->fillForm(['products' => [$this->data([
+            'cover_upload' => [$this->photo()],
+            'uploads' => [$this->photo('other.jpg')],
+        ])]])->call('create')->assertHasNoFormErrors();
         $product = Product::sole();
         [$a, $b] = $product->images;
         $disk = Storage::disk('public');
         $disk->assertExists([$a->image_path, $b->image_path]);
         $this->assertTrue($product->primaryImage->is($a));
+        $this->assertFalse($b->is_primary);
         $this->assertStringStartsWith("products/{$product->id}/", $a->image_path);
-        $this->edit($product)->fillForm(['gallery' => [
-            ['id' => $b->id, 'file' => [$b->image_path], 'alt_text' => 'Sample description'],
-            ['id' => $a->id, 'file' => [$a->image_path]],
-        ]])->call('save')->assertHasNoFormErrors();
+
+        // Swap cover image to $b and move $a to gallery.
+        $this->edit($product)->fillForm([
+            'cover_upload' => [$b->image_path],
+            'cover_alt_text' => 'Sample description',
+            'gallery' => [
+                ['id' => $a->id, 'file' => [$a->image_path]],
+            ],
+        ])->call('save')->assertHasNoFormErrors();
         $this->assertTrue($product->refresh()->primaryImage->is($b));
         $this->assertSame('Sample description', $b->refresh()->alt_text);
         $this->assertSame(1, $product->images()->where('is_primary', true)->count());
-        $this->edit($product)->fillForm(['gallery' => [
-            ['id' => $a->id, 'file' => [$this->photo('replacement.png')]],
-        ]])->call('save')->assertHasNoFormErrors();
-        $disk->assertMissing([$a->image_path, $b->image_path]);
-        $this->assertTrue($product->refresh()->primaryImage->is($a));
-        $disk->assertExists($a->refresh()->image_path);
-        $this->edit($product)->fillForm(['gallery' => []])->call('save')->assertHasNoFormErrors();
+
+        // Replace cover with a brand-new upload and clear gallery.
+        $oldCoverPath = $b->image_path;
+        $oldGalleryPath = $a->image_path;
+        $this->edit($product)->fillForm([
+            'cover_upload' => [$this->photo('replacement.png')],
+            'gallery' => [],
+        ])->call('save')->assertHasNoFormErrors();
+        $disk->assertMissing([$oldCoverPath, $oldGalleryPath]);
+        $this->assertTrue($product->refresh()->primaryImage->is($b));
+        $disk->assertExists($b->refresh()->image_path);
+
+        // Remove cover image completely.
+        $this->edit($product)->fillForm(['cover_upload' => [], 'gallery' => []])->call('save')->assertHasNoFormErrors();
         $this->assertDatabaseCount('product_images', 0);
         $this->assertEmpty($disk->allFiles());
     }
@@ -233,7 +297,7 @@ class ProductManagementTest extends DatabaseTestCase
     public function test_webp_uploads_are_accepted_and_a_failed_replacement_keeps_the_saved_gallery(): void
     {
         $editor = app(ProductEditor::class);
-        $product = $editor->save(new Product, $this->data(['uploads' => [$this->photo('sample.webp')]]));
+        $product = $editor->save(new Product, $this->data(['cover_upload' => $this->photo('sample.webp')]));
         $primary = $product->primaryImage;
         $this->assertStringEndsWith('.webp', $primary->image_path);
         $disk = Storage::disk('public');
@@ -244,11 +308,11 @@ class ProductManagementTest extends DatabaseTestCase
 
         try {
             $editor->save($product, $this->data([
-                'name' => 'Unsaved change', 'gallery' => [['id' => $primary->id, 'file' => $this->photo()]],
+                'name' => 'Unsaved change', 'cover_upload' => $this->photo(),
             ]), ProductEditor::revision($product));
             $this->fail('A failed write must abort the save.');
         } catch (ValidationException $error) {
-            $this->assertArrayHasKey('data.gallery', $error->errors());
+            $this->assertArrayHasKey('data.cover_upload', $error->errors());
         }
         $this->assertSame('Sample product', $product->refresh()->name);
         $this->assertSame($primary->image_path, $product->primaryImage->image_path);
