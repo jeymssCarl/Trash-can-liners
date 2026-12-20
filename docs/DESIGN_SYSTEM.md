@@ -159,3 +159,50 @@ tokens while updating Products listing, Create Product and Edit Product:
   circle at `scale(1.04)`). The entire card is a native `<button type="button">`
   reusing `mountAction('add', {}, { schemaComponent: 'form.categories' })`
   alongside the upper-right `Add category` shortcut.
+
+## Admin login redesign (revision 02-D)
+
+- **Scope isolation:** Implemented through `App\Filament\Pages\Auth\AdminLogin`
+  (subclassing `\Filament\Auth\Pages\Login` without altering Filament's
+  `SessionGuard`, `Timebox`, 5-per-minute throttling, CSRF, or
+  `canAccessPanel()` enforcement), custom Blade view
+  `resources/views/filament/pages/auth/login.blade.php`, and dedicated
+  scoped stylesheet `resources/css/filament/admin/login.css`. Every rule
+  is gated by `.fi-simple-*:has(.admin-login-shell)` or `.admin-login-*`,
+  preserving all authenticated Admin Dashboard styles untouched.
+- **Outer background & split-screen shell:** Replaces the previous purple-tinted
+  gradient (`#f1effa`) and compact `450px` login card with a soft off-white
+  mint-tinted canvas (`#f7faf8` / `#eff4f1` / `#e8f3ed` ambient illumination)
+  and a centered `max-width: min(1220px, 92vw)` horizontal split card
+  (`26px` outer radius, `1px solid #dce5df` border, soft emerald elevation):
+  - **Left authentication panel (`48.5%` desktop, `50%` at `960px–1180px`):**
+    Pure `#ffffff` surface featuring the approved `Dirt Cheap Trash Can Liners`
+    logo and layered-liner SVG mark in the upper-left, centered `390px` form
+    column (`Welcome back` heading, `Sign in to manage your business.`
+    subheading, `48px` `11px`-radius email & password inputs with inline
+    Heroicon envelope/lock prefixes and password-visibility eye toggle,
+    `Remember me` checkbox, full-width `#215C46` primary `Sign in` button
+    with `wire:loading.attr="disabled"`, `Back to website` link with left
+    arrow), and dynamic `© [Year] Dirt Cheap Trash Can Liners` footer.
+  - **Right product showcase panel (`51.5%` desktop, `9px` outer inset, `20px` inner radius):**
+    Commercial studio visualization of heavy-duty black polyethylene trash
+    can liner rolls (partially unrolled hero roll + secondary black and
+    frosted clear rolls) and a matte charcoal bin fitted with a black liner
+    against a deep emerald-to-forest-green environment, overlaid with a
+    soft atmospheric veil and real HTML typography (`Dirt Cheap Trash Can
+    Liners` eyebrow badge + 2-line `The right liner for every bin.`
+    headline constrained to `14ch`).
+- **Local optimized visual assets:** Stored locally under
+  `public/images/admin/` with zero external dependencies:
+  - `login-liner-showcase.webp` (`864×1152`, `31.5 KB` — primary desktop/laptop WebP)
+  - `login-liner-showcase-sm.webp` (`640×853`, `15.8 KB` — compact viewport WebP)
+  - `login-liner-showcase.jpg` (`864×1152`, `68.7 KB` — JPEG fallback)
+- **Responsive adaptation:** Desktop and laptop viewports (`1920px` down to
+  `1024px`) render the centered split-screen with zero vertical or
+  horizontal overflow (`0.0px` center offset). At `<= 959px` (tablet
+  portrait `768×1024` and mobile `430×932`, `390×844`, `375×667`), the
+  side-by-side showcase collapses into a compact top liner visual banner
+  (`148px` tablet, `108px` mobile) with a left-to-right emerald editorial
+  scrim so the entire sign-in form remains immediately usable without
+  scrolling even on `375×667`. Animations (`380ms`/`460ms` reveal) honor
+  `prefers-reduced-motion: reduce`.

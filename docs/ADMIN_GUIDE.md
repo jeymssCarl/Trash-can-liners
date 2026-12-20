@@ -2,13 +2,12 @@
 
 ## Sign in
 
-1. Open [the local administration panel](http://127.0.0.1:8000/admin).
-2. Enter the website administrator email and password from your password manager.
-3. Select **Sign in**. On narrow screens, open the menu to see the sections.
+1. Open [the local administration panel](http://127.0.0.1:8000/admin) (guests are redirected to `/admin/login`).
+2. Enter the website administrator email and password from your password manager. Use the eye button inside the password field if you need to reveal or hide your password, and check **Remember me** only on a trusted device.
+3. Select **Sign in** (or press **Enter**). On narrow screens, open the menu to see the sections.
 4. Select **Log out** in the sidebar when you finish.
 
-Use **View website** to open the public site. There is no public registration
-page.
+Use **Back to website** on the sign-in screen (or **View website** inside the dashboard) to open the public site. There is no public registration page.
 
 ## Dashboard overview
 

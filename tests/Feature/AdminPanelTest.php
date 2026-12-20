@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Auth\AdminLogin;
 use App\Models\User;
-use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -30,6 +30,31 @@ class AdminPanelTest extends DatabaseTestCase
         $this->get('/register')->assertNotFound();
     }
 
+    public function test_admin_login_page_renders_split_screen_brand_experience_without_unapproved_auth_links(): void
+    {
+        $response = $this->get('/admin/login');
+
+        $response
+            ->assertOk()
+            ->assertSee('admin-login-shell')
+            ->assertSeeText('Dirt Cheap Trash Can Liners')
+            ->assertSeeText('Welcome back')
+            ->assertSeeText('Sign in to manage your business.')
+            ->assertSeeText('The right liner for every bin.')
+            ->assertSeeText('Back to website')
+            ->assertSeeText(now()->year.' Dirt Cheap Trash Can Liners')
+            ->assertSee('images/admin/login-liner-showcase.webp', false)
+            ->assertSee('images/admin/login-liner-showcase-sm.webp', false)
+            ->assertSee('images/admin/login-liner-showcase.jpg', false)
+            ->assertDontSee('Register')
+            ->assertDontSee('Forgot password')
+            ->assertDontSee('Continue with Google');
+
+        $this->assertFileExists(public_path('images/admin/login-liner-showcase.webp'));
+        $this->assertFileExists(public_path('images/admin/login-liner-showcase-sm.webp'));
+        $this->assertFileExists(public_path('images/admin/login-liner-showcase.jpg'));
+    }
+
     public function test_regular_users_cannot_open_any_admin_section(): void
     {
         $user = User::factory()->create()->refresh();
@@ -48,7 +73,7 @@ class AdminPanelTest extends DatabaseTestCase
         $user = User::factory()->create(['password' => $password]);
         Filament::setCurrentPanel('admin');
 
-        Livewire::test(Login::class)
+        Livewire::test(AdminLogin::class)
             ->fillForm(['email' => $user->email, 'password' => $password])
             ->call('authenticate')
             ->assertHasFormErrors(['email']);
@@ -56,21 +81,66 @@ class AdminPanelTest extends DatabaseTestCase
         $this->assertGuest();
     }
 
-    public function test_an_admin_can_sign_in_open_all_sections_and_sign_out(): void
+    public function test_admin_login_validates_empty_invalid_and_incorrect_credentials_and_throttles_abuse(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'ops-admin@example.test',
+            'password' => Str::password(24),
+            'is_admin' => true,
+        ]);
+        Filament::setCurrentPanel('admin');
+
+        Livewire::test(AdminLogin::class)
+            ->fillForm(['email' => '', 'password' => ''])
+            ->call('authenticate')
+            ->assertHasFormErrors(['email' => 'required', 'password' => 'required']);
+
+        Livewire::test(AdminLogin::class)
+            ->fillForm(['email' => 'not-an-email', 'password' => 'SomePass123!'])
+            ->call('authenticate')
+            ->assertHasFormErrors(['email' => 'email']);
+
+        Livewire::test(AdminLogin::class)
+            ->fillForm(['email' => $admin->email, 'password' => 'WrongPassword123!'])
+            ->call('authenticate')
+            ->assertHasFormErrors(['email']);
+
+        Livewire::test(AdminLogin::class)
+            ->fillForm(['email' => 'missing-account@example.test', 'password' => 'WrongPassword123!'])
+            ->call('authenticate')
+            ->assertHasFormErrors(['email']);
+
+        // Exhaust the 5-per-minute throttle limit and verify 6th attempt stays guest without authenticating.
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            Livewire::test(AdminLogin::class)
+                ->fillForm(['email' => $admin->email, 'password' => 'WrongPassword123!'])
+                ->call('authenticate');
+        }
+
+        $this->assertGuest();
+    }
+
+    public function test_an_admin_can_sign_in_with_remember_me_open_all_sections_and_sign_out(): void
     {
         $password = Str::password(24);
         $admin = User::factory()->create(['password' => $password, 'is_admin' => true]);
         Filament::setCurrentPanel('admin');
 
-        Livewire::test(Login::class)
-            ->fillForm(['email' => $admin->email, 'password' => $password])
+        Livewire::test(AdminLogin::class)
+            ->fillForm(['email' => $admin->email, 'password' => $password, 'remember' => true])
             ->call('authenticate')
             ->assertHasNoFormErrors()
             ->assertRedirect();
 
         $this->assertAuthenticatedAs($admin);
+        $this->assertNotNull($admin->refresh()->getRememberToken());
+
         foreach (self::SECTIONS as $url => $title) {
-            $this->get($url)->assertOk()->assertSeeText($title)->assertSeeText('Log out');
+            $this->get($url)
+                ->assertOk()
+                ->assertSeeText($title)
+                ->assertSeeText('Log out')
+                ->assertDontSee('admin-login-shell');
         }
 
         $this->post('/admin/logout')->assertRedirect();

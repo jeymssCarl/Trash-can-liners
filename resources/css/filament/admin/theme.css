@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import './overview.css';
+@import './login.css';
 
 @source '../../../../app/Filament';
 @source '../../../views/filament';

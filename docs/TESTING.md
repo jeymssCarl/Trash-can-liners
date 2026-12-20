@@ -14,6 +14,36 @@ $php = 'C:\tools\php84\php.exe'
 npm.cmd run build
 ```
 
+## Phase 02-D admin login redesign checks on 20 December 2026
+
+The complete test suite passed with **108 tests and 2,450 assertions**
+(`0` failures, `0` errors), Laravel Pint passed on all Phase 02-D PHP files,
+and `npm.cmd run build` compiled cleanly.
+
+- **Automated feature coverage (`AdminPanelTest`):** Verified `GET /admin/login`
+  renders `admin-login-shell`, `Welcome back`, `Sign in to manage your
+  business.`, `The right liner for every bin.`, `Back to website`, dynamic
+  copyright year, local WebP + JPEG asset references and physical files, and
+  omits unapproved auth links (`Register`, `Forgot password`, OAuth).
+  Verified `AdminLogin::class` rejects empty fields, invalid email formats,
+  wrong passwords, missing accounts (generic error without account
+  enumeration), non-admin users, and rate-limits repeated failed attempts;
+  verified valid admin sign-in with `Remember me` persists a remember token,
+  redirects to `/admin`, renders all authenticated sections without leaking
+  `admin-login-shell`, and logs out cleanly.
+- **10-viewport & live auth QA (Headless Chrome against isolated SQLite):**
+  Verified all 10 viewports (`1920×1080`, `1536×864`, `1440×900`,
+  `1366×768`, `1280×720`, `1024×768`, `768×1024`, `430×932`, `390×844`,
+  `375×667`) with `0` horizontal overflow, `0` vertical scroll needed,
+  exact `0.0px` horizontal and vertical container centering, loaded WebP
+  product showcase (`864×1152` desktop / `640×853` mobile banner), password
+  visibility toggle, clickable `Remember me` label, keyboard tab order,
+  generic invalid-credential error rendering without layout shift, real
+  `Enter`-key sign-in redirecting to `/admin` Dashboard (regression-checked),
+  logout returning to `/admin/login`, `Back to website` navigating to `/`,
+  and `0` console errors, `0` uncaught exceptions, and `0` failed HTTP
+  requests.
+
 ## Phase 02-C targeted UI/UX refinement checks on 20 December 2026
 
 The complete test suite passed with **106 tests and 2,387 assertions**
